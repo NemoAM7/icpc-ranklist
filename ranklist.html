@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICPC Filtered Standings</title>
+  <style>
+    body {
+      font-family: "Inter", sans-serif;
+      background: #f8f9fb;
+      color: #222;
+      margin: 0;
+      padding: 2rem;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .filters {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    input, select {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #ccc;
+      border-radius: 0.4rem;
+      font-size: 1rem;
+      min-width: 180px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border-radius: 0.6rem;
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #eee;
+    }
+
+    th {
+      background: #f3f4f6;
+      font-weight: 600;
+    }
+
+    tr:hover {
+      background: #f9fafb;
+    }
+
+    @media (max-width: 600px) {
+      th, td {
+        padding: 0.5rem;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>ICPC Filtered Standings</h1>
+
+  <div class="filters">
+    <input type="text" id="searchTeam" placeholder="Search team name..." />
+    <select id="filterInstitute">
+      <option value="">All Institutes</option>
+    </select>
+  </div>
+
+  <table id="standingsTable">
+    <thead>
+      <tr>
+        <th>Actual Rank</th>
+        <th>Team</th>
+        <th>Institute</th>
+        <th>Original Rank</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const tableBody = document.querySelector("#standingsTable tbody");
+    const searchInput = document.querySelector("#searchTeam");
+    const instituteSelect = document.querySelector("#filterInstitute");
+
+    let standings = [];
+
+    async function loadStandings() {
+      const res = await fetch("filtered_ranklist.json");
+      standings = await res.json();
+      populateInstitutes();
+      renderTable(standings);
+    }
+
+    function populateInstitutes() {
+      const institutes = [...new Set(standings.map(t => t.Institute))].sort();
+      for (const inst of institutes) {
+        const option = document.createElement("option");
+        option.value = inst;
+        option.textContent = inst;
+        instituteSelect.appendChild(option);
+      }
+    }
+
+    function renderTable(data) {
+      tableBody.innerHTML = "";
+      for (const team of data) {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${team["Actual Rank"]}</td>
+          <td>${team["Team Name"]}</td>
+          <td>${team["Institute"]}</td>
+          <td>${team["Rank"]}</td>
+        `;
+        tableBody.appendChild(row);
+      }
+    }
+
+    function filterData() {
+      const search = searchInput.value.toLowerCase();
+      const selectedInst = instituteSelect.value;
+      const filtered = standings.filter(team =>
+        (!selectedInst || team.Institute === selectedInst) &&
+        (!search || team["Team Name"].toLowerCase().includes(search))
+      );
+      renderTable(filtered);
+    }
+
+    searchInput.addEventListener("input", filterData);
+    instituteSelect.addEventListener("change", filterData);
+
+    loadStandings();
+  </script>
+</body>
+</html>
